@@ -26,6 +26,7 @@ public import Utilities.Foundations.InducedSubgraph
 public import Utilities.Foundations.Orientability
 public import Utilities.Foundations.OrientationReversal
 public import Utilities.Foundations.Parameters
+public import Utilities.Foundations.PencilExistence
 public import Utilities.Foundations.PendantDeletion
 public import Utilities.Foundations.RankChipStep
 public import Utilities.Foundations.RankDeterminingSet

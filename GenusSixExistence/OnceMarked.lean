@@ -1,9 +1,7 @@
 module
 
-public import Utilities.Gluing.VertexWedgeGenusOneCollapse
 public import GenusSixExistence.Existence
 public import GenusSixExistence.OnceMarked.OnceMarkedGenusFive
-public import Utilities.Gluing.CycleRigidity
 
 @[expose] public section
 
@@ -37,35 +35,14 @@ open Utilities MarkedGraphs
 
 universe u
 
-/-- The attached cycle: two parallel unit edges. -/
-abbrev digonSpec : Certificate.SubdivisionGraph.Spec 2 2 :=
-  TwoPathCycle.spec (fun _ => 1) (fun _ => Nat.one_pos)
-
-/-- The marked vertex of the attached cycle. -/
-abbrev digonMark : digonSpec.graph.V := digonSpec.coreVertex (0 : Fin 2)
-
-/-- Attaching a cycle at `x` to a connected genus-five graph gives a connected
-genus-six graph. -/
-theorem wedgeDigon_connected_genus_six (G : CFGraph.{u}) (hG : graph_connected G)
-    (hGenus : genus G = 5) (x : G.V) :
-    graph_connected (vertexWedge G digonSpec.graph x digonMark) ∧
-      genus (vertexWedge G digonSpec.graph x digonMark) = 6 := by
-  refine ⟨graph_connected_vertexWedge G _ x _ hG (TwoPathCycle.connected _ _), ?_⟩
-  rw [genus_vertexWedge, hGenus, TwoPathCycle.genus_one]
-  norm_num
-
 /-- **The `(3,2)` case in genus five.** Every mark `x` of a connected genus-five
 graph lies twice on a degree-four rank-one divisor. -/
 theorem markedRankOneCompletion_diagonal_genus_five (G : CFGraph.{u})
     (hG : graph_connected G) (hGenus : genus G = 5) (x : G.V) :
     MarkedRankOneCompletion G x x := by
-  obtain ⟨hW, hWGenus⟩ := wedgeDigon_connected_genus_six G hG hGenus x
-  have hPencil : BNExists (vertexWedge G digonSpec.graph x digonMark) 1 4 :=
-    GenusSixExistence.bnExists _ hW hWGenus (r := 1) (d := 4)
-      (by norm_num) (by simp [bnNumber, rectangleWidth, hWGenus])
   obtain ⟨D, hDeg, hRank, hTwo⟩ :=
-    (bnExists_vertexWedge_one_iff G digonSpec.graph x digonMark
-      (TwoPathCycle.pointedGenusOneRigid _ _ digonMark) 4).mp hPencil
+    pencil_with_double_chip_of_next_genus G hG x 4 fun H hH hg ↦
+      criticalPencil H hH (by omega)
   obtain ⟨E, hEEffective, hEquiv⟩ := hTwo
   refine ⟨E, hEEffective, ?_, ?_⟩
   · rw [← linear_equiv_preserves_deg G _ E hEquiv, deg.map_sub, map_zsmul, deg_one_chip,
@@ -95,11 +72,7 @@ theorem onceMarkedBNExistenceThroughFive :
   intro G hG hGenus x
   rcases lt_or_ge (genus G) 5 with hLow | hFive
   · apply onceMarkedBNExistence_of_genus_le_four_of_critical G hG x (by omega)
-    intro hFour
-    obtain ⟨D, hRank, hDeg⟩ :=
-      AtanasovRanganathan.brillNoetherExistenceThroughFive G hG hGenus 1 3
-        (by rw [hFour]; norm_num)
-    exact ⟨D, hDeg, hRank⟩
+    exact AtanasovRanganathan.GenusFourRowsClosed.genusFourRankOneExistence G hG
   · exact onceMarkedBNExistence_genus_five G hG (by omega) x
 
 end GenusSixExistence

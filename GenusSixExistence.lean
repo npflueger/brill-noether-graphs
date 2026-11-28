@@ -1,6 +1,7 @@
 module
 
 public import GenusSixExistence.Existence
+public import GenusSixExistence.ThroughEight
 public import GenusSixExistence.OnceMarked
 public import GenusSixExistence.BrillNoetherRank
 public import GenusSixExistence.Highlights

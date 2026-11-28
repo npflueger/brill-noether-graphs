@@ -1,7 +1,6 @@
 module
 
-public import Utilities.Foundations.ElementaryExistence
-public import Utilities.Foundations.Duality
+public import Utilities.Foundations.PencilExistence
 public import Utilities.Gonality.GonalityTransport
 public import Utilities.Iso.FossilTopology
 
@@ -53,9 +52,8 @@ The canonical first reduction is passage to `Utilities.fossil`, the
 degree-one Abel--Jacobi image / 2-edge-connectivization.  It preserves genus,
 rank and Brill--Noether existence and produces a graph with the two-edge cut
 condition in one step.  Thus a genus-six argument may work directly on fossils
-rather than recursively pruning leaves and bridges; this is how
-`GenusSixOddDescent.bnExists_genus_six_of_oddWitness` removes every
-bridgelessness hypothesis.
+when constructing its critical pencil. The odd-scale descent in `Main`
+contracts bridge slots at both scales.
 
 Explicit reductions are also available where a concrete presentation or
 marked-point transport is required:
@@ -110,24 +108,14 @@ theorem bnNumber_nonneg_iff_rectangle_area_le (G : CFGraph) (r d : ℤ) :
 /-- **The degree-five pencil is free.**  Adding one chip to a degree-four
 rank-one divisor gives a degree-five rank-one divisor. -/
 theorem bnExists_one_five_of_one_four {G : CFGraph}
-    (hCritical : BNExists G 1 4) : BNExists G 1 5 := by
-  obtain ⟨D, hDegree, hRank⟩ := hCritical
-  let v : G.V := Classical.arbitrary G.V
-  refine ⟨D + one_chip v, ?_, ?_⟩
-  · rw [deg.map_add, hDegree, deg_one_chip]; norm_num
-  · exact Gonality.rank_ge_of_add_effective (eff_one_chip v) hRank
+    (hCritical : BNExists G 1 4) : BNExists G 1 5 :=
+  BNExists_mono_degree (by decide) hCritical
 
 /-- **The rank-two degree-six pencil is the critical pencil.**  Riemann--Roch
 duality carries `(2, 6)` to `(1, 4)` and back. -/
 theorem bnExists_two_six_iff_one_four {G : CFGraph} (hG : graph_connected G)
     (hGenus : genus G = 6) : BNExists G 2 6 ↔ BNExists G 1 4 := by
-  have hDual := BNExists_dual_iff hG 2 6
-  have hr : dualRank G 2 6 = 1 := by
-    simp [dualRank, rectangleWidth, hGenus]
-  have hd : dualDegree G 6 = 4 := by
-    simp [dualDegree, hGenus]
-  rw [hr, hd] at hDual
-  exact hDual
+  simpa [dualRank, rectangleWidth, dualDegree, hGenus] using BNExists_dual_iff hG 2 6
 
 /-- **In genus six, `r = 1`, `d = 4` is the only pair outside the elementary
 range that needs an argument.** -/
@@ -135,32 +123,8 @@ theorem bnExists_genus_six_of_rankOneDegreeFour
     {G : CFGraph} (hG : graph_connected G) (hGenus : genus G = 6)
     (hCritical : BNExists G 1 4) {r d : ℤ}
     (hR : 0 ≤ r) (hRho : 0 ≤ bnNumber G r d) :
-    BNExists G r d := by
-  by_cases hEasy : r = 0 ∨ rectangleWidth G r d ≤ 1
-  · exact BNExists_elementary hG hR hRho hEasy
-  · push Not at hEasy
-    obtain ⟨hr0, hWidth⟩ := hEasy
-    have hr1 : 1 ≤ r := by omega
-    have hq2 : 2 ≤ rectangleWidth G r d := by omega
-    have hArea : (r + 1) * rectangleWidth G r d ≤ 6 := by
-      rw [bnNumber_nonneg_iff_rectangle_area_le] at hRho
-      omega
-    -- `(r + 1) * q <= 6` with `r >= 1`, `q >= 2` leaves `r <= 2`
-    have hr2 : r ≤ 2 := by nlinarith
-    have hWidthDef : rectangleWidth G r d = 6 - d + r := by
-      unfold rectangleWidth; omega
-    interval_cases r
-    · -- r = 1: the width is 2 or 3, i.e. d = 5 or d = 4
-      have hq3 : rectangleWidth G 1 d ≤ 3 := by omega
-      have : d = 4 ∨ d = 5 := by omega
-      rcases this with hd | hd
-      · simpa [hd] using hCritical
-      · simpa [hd] using bnExists_one_five_of_one_four hCritical
-    · -- r = 2: the width is exactly 2, i.e. d = 6
-      have hq2' : rectangleWidth G 2 d = 2 := by omega
-      have hd : d = 6 := by omega
-      subst hd
-      exact (bnExists_two_six_iff_one_four hG hGenus).mpr hCritical
+    BNExists G r d :=
+  bnExists_of_genus_le_eight_of_pencil hG (by omega) (by simpa [hGenus] using hCritical) hR hRho
 
 /-- The critical pencil implies Brill--Noether existence for every
 nonnegative rank and every admissible parameter pair at genus six. -/
@@ -175,20 +139,8 @@ theorem bnExists_of_genus_six_of_criticalPencil
 theorem brillNoetherConjecture_of_genus_six_of_criticalPencil
     (critical : GenusSixRankOneExistence)
     (G : CFGraph.{0}) (hG : graph_connected G) (hGenus : genus G = 6)
-    (r d : ℤ) : brill_noether_conjecture hG r d := by
-  show 0 ≤ genus G - (r + 1) * (genus G - d + r) →
-    ∃ D : CFDiv G, rank G D ≥ r ∧ deg D = d
-  intro hRho
-  by_cases hR : 0 ≤ r
-  · obtain ⟨D, hDegree, hRank⟩ :=
-      bnExists_of_genus_six_of_criticalPencil critical hG hGenus hR
-        (by simpa [bnNumber, rectangleWidth] using hRho)
-    exact ⟨D, hRank, hDegree⟩
-  · let u : G.V := Classical.arbitrary G.V
-    refine ⟨d • one_chip u, ?_, ?_⟩
-    · have hLower := rank_geq_neg_one G (d • one_chip u)
-      omega
-    · rw [map_zsmul, deg_one_chip]
-      ring
+    (r d : ℤ) : brill_noether_conjecture hG r d :=
+  brillNoetherConjecture_of_bnExists hG
+    (fun _ _ ↦ bnExists_of_genus_six_of_criticalPencil critical hG hGenus) r d
 
 end GenusSixOddDescent

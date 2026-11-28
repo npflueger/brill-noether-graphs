@@ -1,6 +1,6 @@
 module
 
-public import Utilities.Foundations.ElementaryExistence
+public import Utilities.Foundations.PencilExistence
 public import ChipFiringWithLean.RiemannRoch
 
 @[expose] public section
@@ -70,23 +70,8 @@ theorem bnExists_genus_four_of_rankOneDegreeThree
     {G : CFGraph} (hG : graph_connected G) (hGenus : genus G = 4)
     (hCritical : BNExists G 1 3) {r d : ℤ}
     (hR : 0 ≤ r) (hRho : 0 ≤ bnNumber G r d) :
-    BNExists G r d := by
-  by_cases hEasy : r = 0 ∨ rectangleWidth G r d ≤ 1
-  · exact BNExists_elementary hG hR hRho hEasy
-  · push Not at hEasy
-    have hr1 : 1 ≤ r := by omega
-    have hq2 : 2 ≤ rectangleWidth G r d := by omega
-    have hArea : (r + 1) * rectangleWidth G r d ≤ 4 := by
-      rw [bnNumber_nonneg_iff_rectangle_area_le] at hRho
-      omega
-    have hr : r = 1 := by nlinarith
-    have hq : rectangleWidth G r d = 2 := by
-      subst r
-      nlinarith
-    have hd : d = 3 := by
-      unfold rectangleWidth at hq
-      omega
-    simpa [hr, hd] using hCritical
+    BNExists G r d :=
+  bnExists_of_genus_le_eight_of_pencil hG (by omega) (by simpa [hGenus] using hCritical) hR hRho
 
 /-- In genus five, `r = 1`, `d = 4` is the only admissible pair outside the
 elementary range. -/
@@ -94,23 +79,8 @@ theorem bnExists_genus_five_of_rankOneDegreeFour
     {G : CFGraph} (hG : graph_connected G) (hGenus : genus G = 5)
     (hCritical : BNExists G 1 4) {r d : ℤ}
     (hR : 0 ≤ r) (hRho : 0 ≤ bnNumber G r d) :
-    BNExists G r d := by
-  by_cases hEasy : r = 0 ∨ rectangleWidth G r d ≤ 1
-  · exact BNExists_elementary hG hR hRho hEasy
-  · push Not at hEasy
-    have hr1 : 1 ≤ r := by omega
-    have hq2 : 2 ≤ rectangleWidth G r d := by omega
-    have hArea : (r + 1) * rectangleWidth G r d ≤ 5 := by
-      rw [bnNumber_nonneg_iff_rectangle_area_le] at hRho
-      omega
-    have hr : r = 1 := by nlinarith
-    have hq : rectangleWidth G r d = 2 := by
-      subst r
-      nlinarith
-    have hd : d = 4 := by
-      unfold rectangleWidth at hq
-      omega
-    simpa [hr, hd] using hCritical
+    BNExists G r d :=
+  bnExists_of_genus_le_eight_of_pencil hG (by omega) (by simpa [hGenus] using hCritical) hR hRho
 
 /-- The two critical pencils imply `BNExists` for every nonnegative rank and
 every admissible parameter pair in genus at most five. -/
@@ -135,21 +105,9 @@ most five. -/
 theorem brillNoetherConjecture_of_genus_le_five_of_criticalPencils
     (critical : LowGenusCriticalPencils)
     (G : CFGraph.{0}) (hG : graph_connected G) (hGenus : genus G ≤ 5)
-    (r d : ℤ) : brill_noether_conjecture hG r d := by
-  show 0 ≤ genus G - (r + 1) * (genus G - d + r) →
-    ∃ D : CFDiv G, rank G D ≥ r ∧ deg D = d
-  intro hRho
-  by_cases hR : 0 ≤ r
-  · obtain ⟨D, hDegree, hRank⟩ :=
-      bnExists_of_genus_le_five_of_criticalPencils critical hG hGenus hR
-        (by simpa [bnNumber, rectangleWidth] using hRho)
-    exact ⟨D, hRank, hDegree⟩
-  · let u : G.V := Classical.arbitrary G.V
-    refine ⟨d • one_chip u, ?_, ?_⟩
-    · have hLower := rank_geq_neg_one G (d • one_chip u)
-      omega
-    · rw [map_zsmul, deg_one_chip]
-      ring
+    (r d : ℤ) : brill_noether_conjecture hG r d :=
+  brillNoetherConjecture_of_bnExists hG
+    (fun _ _ ↦ bnExists_of_genus_le_five_of_criticalPencils critical hG hGenus) r d
 
 /-- The proposition represented by the paper's main theorem in the library's
 degree-exact, rank-lower-bound convention. -/

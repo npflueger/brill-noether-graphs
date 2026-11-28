@@ -4,7 +4,7 @@ public import Utilities.Gonality.CoreBridgeless
 public import GenusSixOddDescent.Chain
 public import GenusSixOddDescent.Cost
 public import GenusSixOddDescent.HubSystem
-public import Utilities.Iso.FossilTopology
+public import Utilities.Subdivision.SpecBridge
 public import GenusSixOddDescent.Reduction
 public import GenusSixOddDescent.Statement
 
@@ -18,12 +18,11 @@ applying the confinement obstruction. `selection_odd` then chooses four fine
 chips with total slot cost less than `N`, and `descent_odd` applies the generic
 rounding engine. These results require a bridgeless core and odd `N ≥ 3`.
 
-The final theorem `bnExists_genus_six_of_oddWitness` applies the explicit
-universal `GenusSixOddSubdivisionWitness` to the fossil of the input graph.
-Scale one is a relabeling; every larger odd scale descends on the fossil.
-Fossil invariance transports the pencil back, and the genus-six Riemann–Roch
-reduction gives all nonnegative-rho pairs. Thus the final graph has no extra
-minimum-degree, wedge, or bridgelessness hypothesis.
+The rank-three flat in a hub system leaves total genus `g - 3` in its
+components. Separation forces those components to be single vertices.
+This excludes a hub system in every genus at least four. Contracting bridge
+slots at both scales then gives `quartic_descent_odd` on any connected graph.
+In genus six the odd-subdivision witness therefore supplies the critical pencil.
 
 The witness `GenusSixOddSubdivisionWitness` is a hypothesis of the final
 theorem, not an axiom and not an admitted theorem.  It is proved separately, by
@@ -40,6 +39,23 @@ namespace GenusSixOddDescent
 open Utilities Utilities.Gonality Utilities.Certificate Utilities.Certificate.SubdivisionGraph
 
 /-! ## The selection property (S) at odd `N` -/
+
+private theorem not_notSelected_of_genus_ge_four {n p : ℕ} (spec : Spec n p)
+    (N : ℕ) (hN : 0 < N) (hodd : Odd N) (h3N : 3 ≤ N)
+    (hunit : spec.IsUnit) (hconn : spec.core.Connected) (hg : (n : ℤ) + 2 < p)
+    (hbridge : spec.core.Bridgeless) {A : CFDiv (spec.scale N hN).graph}
+    (hd : deg A = 4) (hr : rank (spec.scale N hN).graph A ≥ 1) :
+    ¬ spec.NotSelected N hN A := by
+  intro hNS
+  have hn : 2 ≤ n := by
+    let e : Fin p := ⟨0, by omega⟩
+    have := spec.core_loopless e
+    have ht := (spec.core.tail e).isLt
+    have hh := (spec.core.head e).isLt
+    contrapose! this
+    exact Fin.ext (by omega)
+  obtain ⟨hs⟩ := spec.hub_system N hN hunit hconn hbridge hodd h3N hNS hd hr hn
+  exact (spec.no_hub_system_of_genus_ge_four N hN hunit hg).false hs
 
 /-- **(S) at odd `N ≥ 3`.**  For a connected genus-six graph whose core is
 bridgeless, a degree-four class of rank at least one on `G^{(N)}` cannot satisfy
@@ -58,15 +74,25 @@ theorem not_notSelected_odd (G : CFGraph) (N : ℕ) (hN : 0 < N) (hodd : Odd N)
     (hbridge : (UnitSubdivisionPresentation.spec G).core.Bridgeless)
     {A : CFDiv (regularSubdivision G N hN)} (hdeg : deg A = 4)
     (hrank : rank (regularSubdivision G N hN) A ≥ 1) :
-    ¬ (UnitSubdivisionPresentation.spec G).NotSelected N hN A := by
-  intro hNS
-  obtain ⟨hs⟩ :=
-    Spec.hub_system (UnitSubdivisionPresentation.spec G) N hN (isUnit_unitSpec G)
-      (coreConnected_unitSpec G hconn) hbridge hodd h3N hNS
-      hdeg hrank (two_le_card_vertices G (by omega))
-  exact (Spec.no_hub_system (UnitSubdivisionPresentation.spec G) N hN
-    (isUnit_unitSpec G) (coreConnected_unitSpec G hconn)
-    (by have h := genus_unitSpec G; omega)).false hs
+    ¬ (UnitSubdivisionPresentation.spec G).NotSelected N hN A :=
+  not_notSelected_of_genus_ge_four _ N hN hodd h3N (isUnit_unitSpec G)
+    (coreConnected_unitSpec G hconn) (by have := genus_unitSpec G; omega) hbridge hdeg hrank
+
+private theorem four_chips_of_selection {n p : ℕ} (spec : Spec n p) (N : ℕ) (hN : 0 < N)
+    {A : CFDiv (spec.scale N hN).graph} (hd : deg A = 4) (hs : ¬ spec.NotSelected N hN A) :
+    ∃ ys : Fin 4 → (spec.scale N hN).graph.V,
+      linear_equiv _ A (∑ i, one_chip (ys i)) ∧ spec.Delta N hN (∑ i, one_chip (ys i)) < N := by
+  classical
+  unfold Spec.NotSelected at hs
+  push Not at hs
+  obtain ⟨D, heff, hlin, hcost⟩ := hs
+  obtain ⟨E, F, hE, hF, he, hf, hsplit⟩ :=
+    effective_divisor_decomposition _ D 2 2 heff
+      (by rw [← linear_equiv_preserves_deg _ A D hlin, hd]; norm_num)
+  obtain ⟨a, b, hab⟩ := exists_chip_pair_of_effective_deg_two _ E hE (by omega)
+  obtain ⟨c, d, hcd⟩ := exists_chip_pair_of_effective_deg_two _ F hF (by omega)
+  refine ⟨![a, b, c, d], ?_⟩
+  simpa [Fin.sum_univ_four, hsplit, hab, hcd, add_assoc] using And.intro hlin hcost
 
 /-- **(S), in the form the descent consumes.**  A degree-four class of rank at
 least one on `G^{(N)}`, `N` odd and at least three, has an effective
@@ -85,41 +111,9 @@ theorem selection_odd (G : CFGraph) (N : ℕ) (hN : 0 < N) (hodd : Odd N)
     (hrank : rank (regularSubdivision G N hN) A ≥ 1) :
     ∃ ys : Fin 4 → (regularSubdivision G N hN).V,
       linear_equiv (regularSubdivision G N hN) A (∑ i, one_chip (ys i)) ∧
-        (UnitSubdivisionPresentation.spec G).Delta N hN (∑ i, one_chip (ys i)) < N := by
-  classical
-  have hns : ¬ ∀ D : CFDiv (regularSubdivision G N hN), effective D →
-      linear_equiv (regularSubdivision G N hN) A D →
-      N ≤ (UnitSubdivisionPresentation.spec G).Delta N hN D :=
-    not_notSelected_odd G N hN hodd h3N hconn hgenus hbridge hdeg hrank
-  obtain ⟨D, hDeff, hDlin, hDcost⟩ : ∃ D : CFDiv (regularSubdivision G N hN),
-      effective D ∧ linear_equiv (regularSubdivision G N hN) A D ∧
-        (UnitSubdivisionPresentation.spec G).Delta N hN D < N := by
-    by_contra hcon
-    exact hns fun D hDeff hDlin => by
-      by_contra hbad
-      exact hcon ⟨D, hDeff, hDlin, by omega⟩
-  have hDdeg : deg D = 4 := by
-    rw [← linear_equiv_preserves_deg _ A D hDlin]; exact hdeg
-  obtain ⟨E, F, hE, hF, hEdeg, hFdeg, hsplit⟩ :=
-    effective_divisor_decomposition (regularSubdivision G N hN) D 2 2 hDeff
-      (by rw [hDdeg]; norm_num)
-  obtain ⟨x₁, x₂, hx⟩ :=
-    exists_chip_pair_of_effective_deg_two _ E hE (by rw [hEdeg]; norm_num)
-  obtain ⟨y₁, y₂, hy⟩ :=
-    exists_chip_pair_of_effective_deg_two _ F hF (by rw [hFdeg]; norm_num)
-  obtain ⟨ys, hys⟩ : ∃ ys : Fin 4 → (regularSubdivision G N hN).V,
-      ∑ i, one_chip (ys i) = D := by
-    refine ⟨![x₁, x₂, y₁, y₂], ?_⟩
-    rw [Fin.sum_univ_four, hsplit, hx, hy]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
-    abel
-  refine ⟨ys, by rw [hys]; exact hDlin, ?_⟩
-  have hys' : (∑ i, one_chip (ys i) :
-      CFDiv ((UnitSubdivisionPresentation.spec G).scale N hN).graph) = D := hys
-  have hcost : (UnitSubdivisionPresentation.spec G).Delta N hN
-      (∑ i, one_chip (ys i))
-      = (UnitSubdivisionPresentation.spec G).Delta N hN D := by rw [hys']
-  omega
+        (UnitSubdivisionPresentation.spec G).Delta N hN (∑ i, one_chip (ys i)) < N :=
+  four_chips_of_selection _ N hN hdeg
+    (not_notSelected_odd G N hN hodd h3N hconn hgenus hbridge hdeg hrank)
 
 /-! ## Odd-subdivision descent at odd `N ≥ 3` -/
 
@@ -199,16 +193,71 @@ theorem hdesc_of_descent_odd :
       omega
     exact descendsAt_odd H N hN hodd h3N hconn hgenus hbridge
 
+open DraismaVargas.LocalCases.SpecBridge
+
+/-- A bridge in the complement-of-slots description gives an oriented cut
+suitable for contraction. Choose the side containing its tail. -/
+private theorem exists_bridge_cut {n p : ℕ} (spec : Spec n p) (h : ¬ spec.core.Bridgeless) :
+    ∃ c : MarkedGraphs.Certificate.CoreBridgeCut.Data spec.core, c.Valid := by
+  unfold ExplicitPotential.Core.Bridgeless at h
+  push Not at h
+  obtain ⟨e, he⟩ := h
+  obtain ⟨W, hW, _, _, _, hcross⟩ := spec.core.exists_isNearSide he (spec.core.tail e)
+  have hc := spec.core.mem_cut.mp hcross
+  refine ⟨⟨W, e⟩, hW.1, ?_, ?_⟩
+  · rcases hc with ht | hh
+    · exact ht.2
+    · exact (hh.2 hW.1).elim
+  · intro f hfe
+    have hf := hW.2.2 f (by simpa using hfe)
+    unfold ExplicitPotential.Core.Crosses at hf
+    tauto
+
+private theorem quartic_descent_unit {n p : ℕ} (spec : Spec n p) (hunit : spec.IsUnit)
+    (hconn : spec.core.Connected) (hg : (n : ℤ) + 2 < p)
+    (N : ℕ) (hN : 0 < N) (hodd : Odd N) (h3N : 3 ≤ N)
+    (fine : BNExists (spec.scale N hN).graph 1 4) : BNExists spec.graph 1 4 := by
+  induction p generalizing n with
+  | zero => omega
+  | succ p ih =>
+    by_cases hb : spec.core.Bridgeless
+    · obtain ⟨A, hd, hr⟩ := fine
+      obtain ⟨ys, hlin, hcost⟩ := four_chips_of_selection spec N hN hd
+        (not_notSelected_of_genus_ge_four spec N hN hodd h3N hunit hconn hg hb hd hr)
+      exact spec.bnExists_one_four_of_Delta_lt N hN hunit ys hcost
+        (by rwa [← Utilities.rank_eq_of_linear_equiv _ hlin])
+    · obtain ⟨c, hc⟩ := exists_bridge_cut spec hb
+      cases n with
+      | zero => exact (Nat.lt_irrefl _ spec.core_nonempty).elim
+      | succ n =>
+        apply bnExists_of_contractBridge spec c hc
+        exact ih (contractBridge spec c hc) (fun i ↦ hunit (c.bridge.succAbove i))
+          (contractBridge_connected spec c hc hconn) (by omega)
+          ((bnExists_contractBridge_scale_iff spec c hc N hN 1 4).mpr fine)
+
+/-- A degree-four pencil on an odd regular subdivision descends to every
+connected graph. For genus at most three the coarse pencil follows from
+Riemann--Roch. In higher genus contract bridges and use quartic selection. -/
+theorem quartic_descent_odd (G : CFGraph) (hconn : graph_connected G)
+    (N : ℕ) (hN : 0 < N) (hodd : Odd N) : DescendsAt G N hN := by
+  intro fine
+  by_cases low : genus G ≤ 3
+  · exact BNExists_of_width_nonpos hconn (by unfold rectangleWidth; omega)
+  by_cases one : N = 1
+  · subst N
+    exact descent_one G hN fine
+  apply ((UnitSubdivisionPresentation.laplacianEquiv G).bnExists_iff 1 4).mpr
+  exact quartic_descent_unit _ (isUnit_unitSpec G) (coreConnected_unitSpec G hconn)
+    (by have := genus_unitSpec G; omega) N hN hodd
+    (by have := Nat.odd_iff.mp hodd; omega) fine
+
 /-! ## The headline -/
 
 /-- **Conditional Brill--Noether existence in genus six.**  Given the
 odd-subdivision witness, *every* connected genus-six graph satisfies
 Brill--Noether existence at every admissible `(r, d)`.  There is no
-minimum-degree hypothesis, no `NotPositiveWedge`, and no two-edge-connectivity
-hypothesis: the whole chain is run on `Utilities.fossil G`, which supplies
-bridgelessness of the core through `twoEdgeCutCondition_fossil` and
-`core_bridgeless_of_twoEdgeCutCondition`, and `BNExists_fossil_iff` carries the
-pencil back to `G`.
+bridge hypothesis: `quartic_descent_odd` transports the given pencil across
+bridge contractions at both scales.
 
 The witness is proved separately, by the Draisma--Vargas count, in the library
 `DraismaVargasCount`. -/
@@ -216,15 +265,8 @@ theorem bnExists_genus_six_of_oddWitness (hwit : GenusSixOddSubdivisionWitness.{
     (G : CFGraph.{u}) (hconn : graph_connected G) (hgenus : genus G = 6)
     {r d : ℤ} (hR : 0 ≤ r) (hRho : 0 ≤ bnNumber G r d) :
     BNExists G r d := by
-  have hFconn : graph_connected (fossil G) := graph_connected_fossil G hconn
-  have hFgenus : genus (fossil G) = 6 := by rw [genus_fossil G hconn]; exact hgenus
-  have hFbridge : (UnitSubdivisionPresentation.spec (fossil G)).core.Bridgeless :=
-    Gonality.core_bridgeless_of_twoEdgeCutCondition (fossil G) hFconn
-      (twoEdgeCutCondition_fossil G hconn)
-  obtain ⟨N, hN, hodd, hBN⟩ := hwit (fossil G) hFconn hFgenus
-  have hF : BNExists (fossil G) 1 4 :=
-    hdesc_of_descent_odd (fossil G) hFconn hFgenus hFbridge N hN hodd hBN
+  obtain ⟨N, hN, hodd, fine⟩ := hwit G hconn hgenus
   exact bnExists_genus_six_of_rankOneDegreeFour hconn hgenus
-    ((BNExists_fossil_iff G hconn 1 4).mpr hF) hR hRho
+    (quartic_descent_odd G hconn N hN hodd fine) hR hRho
 
 end GenusSixOddDescent

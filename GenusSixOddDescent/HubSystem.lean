@@ -1577,8 +1577,8 @@ theorem bridgelessOff_flat {K : Finset (Fin n)}
 
 /-- **The genus bookkeeping.**  The components of `G − Φ` carry a total genus of
 `g − 3`, which is `3` at genus six. -/
-theorem sum_genusOff_flat (hgenus : (p : ℤ) = (n : ℤ) + 5) :
-    ∑ K ∈ spec.core.componentsOff hs.flat, spec.core.genusOff hs.flat K = 3 := by
+theorem sum_genusOff_flat_eq :
+    ∑ K ∈ spec.core.componentsOff hs.flat, spec.core.genusOff hs.flat K = (p : ℤ) - n - 2 := by
   classical
   have hverts := spec.core.sum_card_componentsOff hs.flat
   have hedges := spec.core.sum_card_edgesInside hs.flat
@@ -1595,6 +1595,12 @@ theorem sum_genusOff_flat (hgenus : (p : ℤ) = (n : ℤ) + 5) :
     rw [← Finset.sum_add_distrib]
     rfl
   rw [hexpand, hverts]
+  omega
+
+/-- In genus six the components carry total genus three. -/
+theorem sum_genusOff_flat (hgenus : (p : ℤ) = (n : ℤ) + 5) :
+    ∑ K ∈ spec.core.componentsOff hs.flat, spec.core.genusOff hs.flat K = 3 := by
+  rw [hs.sum_genusOff_flat_eq, hgenus]
   omega
 
 /-- A connected bridgeless graph of genus zero is a single vertex; so a component
@@ -1825,23 +1831,12 @@ end HubSystem
 
 /-! ## No hub system -/
 
-/-- **No hub system in genus six.**  No connected loopless multigraph with
-`|E| = |V| + 5` carries a hub system, at any scale `N`.
-
-Clause (d) makes the system cover `V(G)`, so `separation` gives
-`|V| ≤ c(G − Φ)`.
-But `Σ genus(K_i) = g − 3 = 3 > 0`, so some component has positive genus and
-hence at least two vertices, whence `c(G − Φ) ≤ |V| − 1`.  Contradiction.
-
-No minimum-degree or cut-vertex hypothesis and no bound on `|V|` is used, and
-the same proof works in every genus `g ≥ 4`, where `g − 3 > 0`. -/
-theorem no_hub_system (hunit : spec.IsUnit) (hcore : spec.core.Connected)
-    (hgenus : (p : ℤ) = (n : ℤ) + 5) : IsEmpty (spec.HubSystem N hN) := by
+/-- In genus at least four the components off the flat carry positive total genus,
+whereas separation makes each a single vertex of a loopless graph. -/
+theorem no_hub_system_of_genus_ge_four (hunit : spec.IsUnit)
+    (hg : (n : ℤ) + 2 < p) : IsEmpty (spec.HubSystem N hN) := by
   classical
   refine ⟨fun hs => ?_⟩
-  -- `hcore` is not consumed below: clause (a) of the hub system already forces
-  -- `G` to be connected (`connected_of_connectedOff`).
-  have _hcore : spec.core.Connected := hcore
   -- Separation makes every component of `G − Φ` a single vertex.
   have hsingleton : ∀ K ∈ spec.core.componentsOff hs.flat, K.card = 1 := by
     intro K hK
@@ -1851,8 +1846,8 @@ theorem no_hub_system (hunit : spec.IsUnit) (hcore : spec.core.Connected)
       Finset.eq_singleton_iff_unique_mem.mpr
         ⟨hu, fun x hx => hs.separation hunit hKcomp hx hu⟩
     rw [hKu, Finset.card_singleton]
-  -- But the genera of the components sum to three, so one of them is positive.
-  have hsum := hs.sum_genusOff_flat hgenus
+  -- But the genera of the components have positive sum, so one of them is positive.
+  have hsum := hs.sum_genusOff_flat_eq
   obtain ⟨K, hK, hgK⟩ : ∃ K ∈ spec.core.componentsOff hs.flat,
       0 < spec.core.genusOff hs.flat K := by
     by_contra hall
@@ -1864,6 +1859,13 @@ theorem no_hub_system (hunit : spec.IsUnit) (hcore : spec.core.Connected)
   have h2 := hs.two_le_card_of_genusOff_pos (spec.core.mem_componentsOff.mp hK) hgK
   have h1 := hsingleton K hK
   omega
+
+-- Retain the named connectedness hypothesis of the genus-six interface.
+set_option linter.unusedVariables false in
+/-- Genus six is the quartic Brill--Noether application. -/
+theorem no_hub_system (hunit : spec.IsUnit) (hcore : spec.core.Connected)
+    (hgenus : (p : ℤ) = (n : ℤ) + 5) : IsEmpty (spec.HubSystem N hN) :=
+  spec.no_hub_system_of_genus_ge_four N hN hunit (by omega)
 
 end Spec
 

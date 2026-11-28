@@ -22,12 +22,14 @@ public import GenusSixOddDescent.Highlights
 # Genus-six odd-subdivision descent
 
 This library proves that a degree-four pencil on an **odd** regular subdivision
-of a connected genus-six graph descends to the graph itself, and derives from
+of any connected graph descends to the graph itself, and derives from
 this a conditional Brill--Noether existence theorem in genus six.  It imports
 only `Utilities` and external dependencies.
 
 ## Headline declarations
 
+* `GenusSixOddDescent.quartic_descent_odd`: quartic descent at every positive odd scale
+  on every connected graph.
 * `GenusSixOddDescent.descent_odd`: for a connected genus-six graph `G` whose
   core is bridgeless and every odd `N ≥ 3`, a divisor of degree four and rank at
   least one on the `N`-fold regular subdivision of `G` yields one on `G`.
@@ -38,7 +40,7 @@ only `Utilities` and external dependencies.
   graph has an odd regular subdivision carrying a degree-four pencil — every
   connected genus-six graph satisfies Brill--Noether existence for every
   `r ≥ 0` and every `d` with `ρ(6, r, d) ≥ 0`.  No bridgelessness hypothesis
-  remains: the descent is run on the fossil of the graph.
+  remains: bridge contraction preserves the pencil at both scales.
 * `GenusSixOddDescent.bnExists_genus_six_of_rankOneDegreeFour`: in genus six the
   pencil `(r, d) = (1, 4)` implies every other admissible pair.
 

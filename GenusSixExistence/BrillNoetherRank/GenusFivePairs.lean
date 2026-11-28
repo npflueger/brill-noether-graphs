@@ -117,7 +117,7 @@ theorem bnRankGe_through_five (G : CFGraph.{0}) (hG : graph_connected G) (hg : g
   apply BrillNoetherRank.reduction hG (by omega) ?_ ?_ ?_ hr hρ
   · intro r d _ hρ
     obtain ⟨D, hRank, hDeg⟩ :=
-      AtanasovRanganathan.brillNoetherExistenceThroughFive G hG hg r d
+      brillNoetherExistenceThroughSix G hG (by omega) r d
         (by simpa [bnNumber, rectangleWidth] using hρ)
     exact ⟨D, hDeg, hRank⟩
   · intro h5

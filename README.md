@@ -89,10 +89,9 @@ and its solution is still to be written.
   the theorem that treewidth is at most divisorial gonality.
 - `Tricycle/` formalizes the tricycle counterexample showing that divisorial
   gonality can drop under regular subdivision.
-- `GenusSixOddDescent/` formalizes odd-subdivision descent for genus-six
-  graphs: a divisor of degree four and rank at least one on an odd regular
-  subdivision of a bridgeless connected genus-six graph descends to the graph
-  itself. It derives a conditional theorem: every connected genus-six graph
+- `GenusSixOddDescent/` proves that if any positive odd regular subdivision of a connected graph
+  carries a degree-four divisor of rank at least one, then so does the graph itself
+  (`GenusSixOddDescent.quartic_descent_odd`). It derives a conditional theorem: every connected genus-six graph
   satisfies Brill–Noether existence, provided each has such a divisor on some
   odd regular subdivision, a hypothesis supplied by the Draisma–Vargas count
   of `DraismaVargasCount`.
@@ -115,7 +114,12 @@ and its solution is still to be written.
   (`DraismaVargas.Count.IntegerCount.openMultCount_eq_catalan`).
 - `GenusSixExistence/` proves Brill–Noether existence for every connected graph
   of genus six, and hence through genus six, extending the Atanasov–Ranganathan
-  theorem of `LowGenus`. It also deduces once-marked Brill–Noether existence at
+  theorem of `LowGenus`. Its through-six proof obtains the genus-five pencil by attaching
+  a digon and applying genus six. For genera seven and eight,
+  [ThroughEight.lean](GenusSixExistence/ThroughEight.lean) proves existence for all admissible
+  pairs on graphs with a one-vertex cut whose two factors have genus at most six. It also
+  reduces full existence through eight to a degree-five pencil on every genus-eight graph.
+  The library also deduces once-marked Brill–Noether existence at
   every vertex of every connected graph of genus at most five. Its
   `BrillNoetherRank` modules prove that every connected graph of genus at most
   six has the expected Brill–Noether rank, `w^r_d ≥ min(ρ, d − r)`, with a prose

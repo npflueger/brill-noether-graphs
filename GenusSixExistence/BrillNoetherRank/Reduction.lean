@@ -3,7 +3,7 @@ module
 public import GenusSixOddDescent.Main
 public import Utilities.Subdivision.OddSubdivisionDescent
 public import Utilities.Foundations.RiemannRochWinnable
-public import LowGenus.AtanasovRanganathanExistence
+public import GenusSixExistence.LowerGenus
 
 @[expose] public section
 
@@ -185,11 +185,15 @@ theorem throughSix
     (G : CFGraph.{0}) (hG : graph_connected G) (hg : genus G ≤ 6)
     {r d : ℤ} (hr : 0 ≤ r) (hρ : 0 ≤ bnNumber G r d) :
     BNRankGe G r d (min (bnNumber G r d) (d - r)) := by
+  have six (H : CFGraph.{0}) (hH : graph_connected H) (hgH : genus H = 6) :
+      BNExists H 1 4 :=
+    GenusSixOddDescent.bnExists_genus_six_of_oddWitness hcritical H hH hgH (by decide)
+      (by simp [bnNumber, rectangleWidth, hgH])
   apply reduction hG hg ?_ ?_ ?_ hr hρ
   · intro r d hr hρ
     by_cases h5 : genus G ≤ 5
     · obtain ⟨D, hRank, hDeg⟩ :=
-        AtanasovRanganathan.brillNoetherExistenceThroughFive G hG h5 r d
+        throughFive_of_genusSixPencil six G hG h5 r d
           (by simpa [bnNumber, rectangleWidth] using hρ)
       exact ⟨D, hDeg, hRank⟩
     · exact GenusSixOddDescent.bnExists_genus_six_of_oddWitness

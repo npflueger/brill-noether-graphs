@@ -1,6 +1,6 @@
 module
 
-public import DraismaVargas.LowGenus
+public import LowGenus.GenusFourRowsClosed
 public import DraismaVargas.OddGenusTwoCycle
 public import DraismaVargas.LocalCases.RetainedClassInjectivity
 
@@ -24,10 +24,9 @@ follows the route of Vargas, Part II (arXiv:2609.09109)
 (`LocalCases.RetainedClassInjectivity.nonempty_evenSubdivisionPencil`:
 the caterpillar seed, the Whitehead-move walk through the non-trivalent walls with
 a prescribed type-changing exit at every wall, and the integral-scale transport
-back to the requested core).  The imported low-genus bounds, including genus
-four, hold at scale one; both the even inequality and the all-genus theorem are
-proved from the explicit construction and the formal odd-to-even two-cycle
-reduction.  Nothing in this file is admitted.
+back to the requested core).  The scale-one base cases use elementary existence
+through genus three and the genus-four cubic rows. Genus five follows by
+attaching a two-cycle and applying genus six.
 -/
 
 namespace DraismaVargas
@@ -73,12 +72,21 @@ slots to be loopless. -/
 theorem regularSubdivisionGonality_le_ceil_half_genus_add_one
     {n p : ℕ} (spec : Spec n p) (hconn : graph_connected spec.graph) :
     spec.regularSubdivisionGonality ≤ (p + 2 - n) / 2 + 1 := by
-  by_cases hg : p + 1 - n ≤ 5
-  · exact throughFive_regularSubdivisionGonality_le_ceil_half_genus_add_one spec hconn hg
-  · have hGenus : 6 ≤ p + 1 - n := by omega
-    obtain hEven | hOdd := Nat.even_or_odd (p + 1 - n)
+  have hn := core_vertices_le_edges_add_one spec hconn
+  by_cases hg : p + 1 - n ≤ 4
+  · have pencil : BNExists spec.graph 1 (((p + 2 - n) / 2 + 1 : ℕ) : ℤ) := by
+      by_cases four : genus spec.graph = 4
+      · have hd : (p + 2 - n) / 2 + 1 = 3 := by rw [spec.genus_graph] at four; omega
+        rw [hd]
+        exact AtanasovRanganathan.GenusFourRowsClosed.genusFourRankOneExistence _ hconn four
+      · have low : genus spec.graph ≤ 3 := by rw [spec.genus_graph] at four ⊢; omega
+        apply bnExists_of_genus_le_three hconn low (by decide)
+        simp only [bnNumber, rectangleWidth, spec.genus_graph]
+        omega
+    exact (Classical.choose (SubdivisionPencil.exists_at_one pencil)).gonality_le
+  · obtain hEven | hOdd := Nat.even_or_odd (p + 1 - n)
     · exact even_regularSubdivisionGonality_le_ceil_half_genus_add_one
-        spec hconn hGenus hEven
+        spec hconn (by obtain ⟨k, hk⟩ := hEven; omega) hEven
     · let root : Fin n := ⟨0, spec.core_nonempty⟩
       let extended := OddGenusTwoCycle.extension spec root
       have hCoreConnected : spec.core.Connected :=
