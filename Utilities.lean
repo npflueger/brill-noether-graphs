@@ -76,6 +76,7 @@ public import Utilities.Gluing.VertexWedgeGenusOne
 public import Utilities.Gluing.VertexWedgeGenusOneCollapse
 public import Utilities.Gluing.VertexWedgePresentation
 public import Utilities.Gluing.VertexWedgeRankFormula
+public import Utilities.Gonality.BareBlock
 public import Utilities.Gonality.BurnedSet
 public import Utilities.Gonality.CoreBridgeless
 public import Utilities.Gonality.DivisorialGonality
@@ -85,6 +86,7 @@ public import Utilities.Gonality.LegalFiringChain
 public import Utilities.Gonality.OrientationRank
 public import Utilities.Gonality.ReducedCertificate
 public import Utilities.Gonality.SubdivisionPencil
+public import Utilities.Gonality.TwoCoreChips
 public import Utilities.Grassmannian.GrassmannianAsp
 public import Utilities.Grassmannian.GrassmannianEnvelope
 public import Utilities.Grassmannian.GrassmannianExistence

@@ -3,6 +3,7 @@ module
 public import GenusSixOddDescent.Statement
 public import GenusSixOddDescent.Reduction
 public import GenusSixOddDescent.Cost
+public import GenusSixOddDescent.Density
 public import GenusSixOddDescent.Hole
 public import GenusSixOddDescent.HoleClass
 public import GenusSixOddDescent.Chain
@@ -30,6 +31,8 @@ only `Utilities` and external dependencies.
 
 * `GenusSixOddDescent.quartic_descent_odd`: quartic descent at every positive odd scale
   on every connected graph.
+* `GenusSixOddDescent.selection_odd_of_genus_ge_four` gives a representative
+  of cost less than the scale in genus at least four for odd `N ≥ 3`.
 * `GenusSixOddDescent.descent_odd`: for a connected genus-six graph `G` whose
   core is bridgeless and every odd `N ≥ 3`, a divisor of degree four and rank at
   least one on the `N`-fold regular subdivision of `G` yields one on `G`.
@@ -39,8 +42,7 @@ only `Utilities` and external dependencies.
   `GenusSixOddDescent.GenusSixOddSubdivisionWitness` — every connected genus-six
   graph has an odd regular subdivision carrying a degree-four pencil — every
   connected genus-six graph satisfies Brill--Noether existence for every
-  `r ≥ 0` and every `d` with `ρ(6, r, d) ≥ 0`.  No bridgelessness hypothesis
-  remains: bridge contraction preserves the pencil at both scales.
+  `r ≥ 0` and every `d` with `ρ(6, r, d) ≥ 0`.  This includes graphs with bridges.
 * `GenusSixOddDescent.bnExists_genus_six_of_rankOneDegreeFour`: in genus six the
   pencil `(r, d) = (1, 4)` implies every other admissible pair.
 
@@ -57,6 +59,19 @@ count, in the library `DraismaVargasCount`.
   `NotSelected` (every effective representative of the class costs at least
   `N`), and the rounding step `bnExists_one_four_of_Delta_lt`, which turns a
   representative of cost less than `N` into a pencil on the coarse graph.
+* `Density` uses `Utilities.Gonality.TwoCoreChips` to move at least
+  two chips to original vertices. At most two chips remain in slot interiors,
+  so their total cost is strictly below the odd scale.
+* `Main` combines selection and rounding, treats scale one and the low genera,
+  and applies the odd-subdivision witness.
+
+## Independent hub-system argument
+
+The following modules retain a second proof of the obstruction to
+nonselection for bridgeless cores. They are available through this root.
+Clients importing only `GenusSixOddDescent.Main` should import the
+technical modules they use directly.
+
 * `Hole`, `HoleClass`: the hole branches through a state and the
   classification of their legal firing sets.
 * `Chain`: states, the pivot lemma, reducedness and uniqueness of states,
@@ -67,9 +82,8 @@ count, in the library `DraismaVargasCount`.
   states performed by a bridge move.
 * `HubSystem`: `hub_system` builds a hub system from a non-selected rank-one
   class, and `no_hub_system` shows that none exists in genus six.
-* `Main`: the assembly of the descent and of the conditional existence theorem.
 
-The combinatorial modules state their results for an abstract subdivision
+The hub-system modules state their results for an abstract subdivision
 presentation, in the namespace `Utilities.Certificate.SubdivisionGraph.Spec`;
 the statements about graphs live in the namespace `GenusSixOddDescent`.
 
